@@ -5,10 +5,25 @@
 [![Modules](https://img.shields.io/badge/Modules-22-2ea44f)](.)
 [![Core](https://img.shields.io/badge/Core-krupez--bot-black?logo=github)](https://github.com/cfuser0x11/krupez-bot)
 
-Modular media extractors for [Krupez Bot](https://github.com/cfuser0x11/krupez-bot) (`src/apps/`).
-
-## Supported Platforms
-
-`bilibili` · `bluesky` · `dailymotion` · `facebook` · `instagram` · `loom` · `newgrounds` · `okru` · `pinterest` · `reddit` · `rutube` · `snapchat` · `soundcloud` · `spotify` · `streamable` · `tiktok` · `tumblr` · `twitch` · `twitter` · `vimeo` · `vk` · `yandex`
-
-> To add a new platform extractor, see [`.agents/skills/create-krupez-module/SKILL.md`](.agents/skills/create-krupez-module/SKILL.md).
+- <img src="https://cdn.simpleicons.org/bilibili" width="16" height="16" align="absmiddle" /> [`bilibili.ts`](bilibili.ts)
+- <img src="https://cdn.simpleicons.org/bluesky" width="16" height="16" align="absmiddle" /> [`bluesky.ts`](bluesky.ts)
+- <img src="https://cdn.simpleicons.org/dailymotion" width="16" height="16" align="absmiddle" /> [`dailymotion.ts`](dailymotion.ts)
+- <img src="https://cdn.simpleicons.org/facebook" width="16" height="16" align="absmiddle" /> [`facebook.ts`](facebook.ts)
+- <img src="https://cdn.simpleicons.org/instagram" width="16" height="16" align="absmiddle" /> [`instagram.ts`](instagram.ts)
+- <img src="https://cdn.simpleicons.org/loom" width="16" height="16" align="absmiddle" /> [`loom.ts`](loom.ts)
+- <img src="https://cdn.simpleicons.org/newgrounds" width="16" height="16" align="absmiddle" /> [`newgrounds.ts`](newgrounds.ts)
+- <img src="https://cdn.simpleicons.org/odnoklassniki" width="16" height="16" align="absmiddle" /> [`okru.ts`](okru.ts)
+- <img src="https://cdn.simpleicons.org/pinterest" width="16" height="16" align="absmiddle" /> [`pinterest.ts`](pinterest.ts)
+- <img src="https://cdn.simpleicons.org/reddit" width="16" height="16" align="absmiddle" /> [`reddit.ts`](reddit.ts)
+- <img src="https://cdn.simpleicons.org/vlcmediaplayer" width="16" height="16" align="absmiddle" /> [`rutube.ts`](rutube.ts)
+- <img src="https://cdn.simpleicons.org/snapchat" width="16" height="16" align="absmiddle" /> [`snapchat.ts`](snapchat.ts)
+- <img src="https://cdn.simpleicons.org/soundcloud" width="16" height="16" align="absmiddle" /> [`soundcloud.ts`](soundcloud.ts)
+- <img src="https://cdn.simpleicons.org/spotify" width="16" height="16" align="absmiddle" /> [`spotify.ts`](spotify.ts)
+- <img src="https://cdn.simpleicons.org/vlcmediaplayer" width="16" height="16" align="absmiddle" /> [`streamable.ts`](streamable.ts)
+- <img src="https://cdn.simpleicons.org/tiktok" width="16" height="16" align="absmiddle" /> [`tiktok.ts`](tiktok.ts)
+- <img src="https://cdn.simpleicons.org/tumblr" width="16" height="16" align="absmiddle" /> [`tumblr.ts`](tumblr.ts)
+- <img src="https://cdn.simpleicons.org/twitch" width="16" height="16" align="absmiddle" /> [`twitch.ts`](twitch.ts)
+- <img src="https://cdn.simpleicons.org/x" width="16" height="16" align="absmiddle" /> [`twitter.ts`](twitter.ts)
+- <img src="https://cdn.simpleicons.org/vimeo" width="16" height="16" align="absmiddle" /> [`vimeo.ts`](vimeo.ts)
+- <img src="https://cdn.simpleicons.org/vk" width="16" height="16" align="absmiddle" /> [`vk.ts`](vk.ts)
+- <img src="https://cdn.simpleicons.org/yandexcloud" width="16" height="16" align="absmiddle" /> [`yandex.ts`](yandex.ts)
