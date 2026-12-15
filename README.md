@@ -26,4 +26,4 @@
 - <img src="https://cdn.simpleicons.org/x" width="16" height="16" align="absmiddle" /> [`twitter.ts`](twitter.ts)
 - <img src="https://cdn.simpleicons.org/vimeo" width="16" height="16" align="absmiddle" /> [`vimeo.ts`](vimeo.ts)
 - <img src="https://cdn.simpleicons.org/vk" width="16" height="16" align="absmiddle" /> [`vk.ts`](vk.ts)
-- <img src="https://cdn.simpleicons.org/yandexcloud" width="16" height="16" align="absmiddle" /> [`yandex.ts`](yandex.ts)
+- <img src="https://ya.ru/favicon.ico" width="16" height="16" align="absmiddle" /> [`yandex.ts`](yandex.ts)
