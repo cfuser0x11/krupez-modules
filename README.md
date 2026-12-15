@@ -1,5 +1,7 @@
 # Krupez Modules
 
+[![CI](https://github.com/cfuser0x11/krupez-modules/actions/workflows/ci.yml/badge.svg)](https://github.com/cfuser0x11/krupez-modules/actions/workflows/ci.yml)
+
 Media extractor modules for Krupez Bot.
 
 ## Modules

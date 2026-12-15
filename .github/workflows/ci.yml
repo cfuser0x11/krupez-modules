@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout krupez-modules
+        uses: actions/checkout@v4
+        with:
+          path: modules
+
+      - name: Checkout krupez-bot host
+        uses: actions/checkout@v4
+        with:
+          repository: cfuser0x11/krupez-bot
+          path: bot
+
+      - name: Mount modules into bot/src/apps
+        run: |
+          rm -rf bot/src/apps
+          mkdir -p bot/src/apps
+          cp -r modules/* bot/src/apps/
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: bot/package-lock.json
+
+      - name: Install dependencies
+        working-directory: bot
+        run: npm ci
+
+      - name: Generate Prisma Client
+        working-directory: bot
+        run: npx prisma generate
+
+      - name: Build & Typecheck
+        working-directory: bot
+        run: npm run build
