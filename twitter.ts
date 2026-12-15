@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { AppDownloadResult } from './index';
 import { downloadVideo } from '../engine';
+import { streamToFile } from './_utils';
 
 const DEFAULT_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -82,20 +83,7 @@ export async function downloadTwitter(
   // Download Video if present
   if (videoUrl) {
     const filePath = path.join(outputDir, `twitter_video_${statusId}.mp4`);
-    const writer = fs.createWriteStream(filePath);
-    const response = await axios({
-      url: videoUrl,
-      method: 'GET',
-      headers: DEFAULT_HEADERS,
-      responseType: 'stream',
-      timeout: 30000
-    });
-
-    await new Promise<void>((resolve, reject) => {
-      response.data.pipe(writer);
-      writer.on('finish', resolve);
-      writer.on('error', reject);
-    });
+    await streamToFile(videoUrl, filePath, DEFAULT_HEADERS, 30000);
 
     if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1000) {
       return { isVideo: true, localPath: filePath, title: tweetText };
@@ -111,20 +99,7 @@ export async function downloadTwitter(
       const filePath = path.join(outputDir, fileName);
 
       try {
-        const writer = fs.createWriteStream(filePath);
-        const response = await axios({
-          url: imgUrl,
-          method: 'GET',
-          headers: DEFAULT_HEADERS,
-          responseType: 'stream',
-          timeout: 15000
-        });
-
-        await new Promise<void>((resolve, reject) => {
-          response.data.pipe(writer);
-          writer.on('finish', resolve);
-          writer.on('error', reject);
-        });
+        await streamToFile(imgUrl, filePath, DEFAULT_HEADERS, 15000);
 
         if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1000) {
           imagePaths.push(filePath);

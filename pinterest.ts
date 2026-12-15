@@ -3,6 +3,7 @@ import { load } from 'cheerio';
 import * as path from 'path';
 import * as fs from 'fs';
 import { downloadVideo } from '../engine';
+import { streamToFile } from './_utils';
 
 export interface PinterestResult {
   isVideo: boolean;
@@ -92,20 +93,9 @@ export async function scrapePinterestMetadata(url: string): Promise<PinterestRes
 }
 
 async function downloadImageToFile(url: string, filePath: string): Promise<void> {
-  const response = await axios({
-    url,
-    method: 'GET',
-    responseType: 'stream',
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
-    }
-  });
-  const writer = fs.createWriteStream(filePath);
-  await new Promise<void>((resolve, reject) => {
-    response.data.pipe(writer);
-    writer.on('finish', resolve);
-    writer.on('error', reject);
-  });
+  await streamToFile(url, filePath, {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
+  }, 15000);
 }
 
 export async function downloadPinterest(url: string, outputDir: string = 'downloads'): Promise<PinterestResult> {

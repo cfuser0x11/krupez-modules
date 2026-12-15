@@ -2,6 +2,7 @@ import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 import { downloadVideo } from '../engine';
+import { streamToFile } from './_utils';
 
 export interface InstagramResult {
   isVideo: boolean;
@@ -33,13 +34,7 @@ export async function downloadInstagram(url: string, outputDir: string): Promise
         console.debug('[downloadInstagram] Direct video URL extracted, streaming MP4 via axios...');
         const vUrl = items.video_url;
         const filePath = path.join(outputDir, `instagram_${Date.now()}.mp4`);
-        const writer = fs.createWriteStream(filePath);
-        const vRes = await axios({ url: vUrl, method: 'GET', responseType: 'stream', timeout: 15000 });
-        await new Promise<void>((resolve, reject) => {
-          vRes.data.pipe(writer);
-          writer.on('finish', resolve);
-          writer.on('error', reject);
-        });
+        await streamToFile(vUrl, filePath, undefined, 15000);
         if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1000) {
           console.debug('[downloadInstagram] Direct video stream complete in 1-2s!');
           return { isVideo: true, localPath: filePath };
@@ -57,13 +52,7 @@ export async function downloadInstagram(url: string, outputDir: string): Promise
           if (imgUrl) {
             const ext = 'jpg';
             const imgPath = path.join(outputDir, `instagram_${Date.now()}_${i}.${ext}`);
-            const w = fs.createWriteStream(imgPath);
-            const r = await axios({ url: imgUrl, method: 'GET', responseType: 'stream', timeout: 15000 });
-            await new Promise<void>((res, rej) => {
-              r.data.pipe(w);
-              w.on('finish', res);
-              w.on('error', rej);
-            });
+            await streamToFile(imgUrl, imgPath, undefined, 15000);
             if (fs.existsSync(imgPath) && fs.statSync(imgPath).size > 1000) imagePaths.push(imgPath);
           }
         }
@@ -73,13 +62,7 @@ export async function downloadInstagram(url: string, outputDir: string): Promise
         if (imgUrl) {
           console.debug('[downloadInstagram] Direct single photo extracted, downloading...');
           const filePath = path.join(outputDir, `instagram_${Date.now()}.jpg`);
-          const writer = fs.createWriteStream(filePath);
-          const iRes = await axios({ url: imgUrl, method: 'GET', responseType: 'stream', timeout: 15000 });
-          await new Promise<void>((resolve, reject) => {
-            iRes.data.pipe(writer);
-            writer.on('finish', resolve);
-            writer.on('error', reject);
-          });
+          await streamToFile(imgUrl, filePath, undefined, 15000);
           if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1000) {
             return { isVideo: false, localPath: filePath };
           }

@@ -2,6 +2,8 @@ import axios from 'axios';
 import { load } from 'cheerio';
 import * as path from 'path';
 import * as fs from 'fs';
+import { downloadVideo } from '../engine';
+import { streamToFile } from './_utils';
 
 export interface RedditResult {
   isVideo: boolean;
@@ -37,20 +39,9 @@ export async function downloadReddit(url: string, outputDir: string = 'downloads
     if (videoDownloadUrl) {
       const fileName = `reddit_${Date.now()}.mp4`;
       const filePath = path.join(outputDir, fileName);
-      const response = await axios({
-        url: videoDownloadUrl,
-        method: 'GET',
-        responseType: 'stream',
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
-        }
-      });
-      const writer = fs.createWriteStream(filePath);
-      await new Promise<void>((resolve, reject) => {
-        response.data.pipe(writer);
-        writer.on('finish', resolve);
-        writer.on('error', reject);
-      });
+      await streamToFile(videoDownloadUrl, filePath, {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
+      }, 20000);
       return { isVideo: true, localPath: filePath };
     }
   } catch (e: any) {
@@ -86,20 +77,9 @@ export async function downloadReddit(url: string, outputDir: string = 'downloads
         const ext = imgUrl.includes('.png') ? 'png' : imgUrl.includes('.gif') ? 'gif' : 'jpg';
         const fileName = `reddit_${Date.now()}_${i + 1}.${ext}`;
         const filePath = path.join(outputDir, fileName);
-        const response = await axios({
-          url: imgUrl,
-          method: 'GET',
-          responseType: 'stream',
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
-          }
-        });
-        const writer = fs.createWriteStream(filePath);
-        await new Promise<void>((resolve, reject) => {
-          response.data.pipe(writer);
-          writer.on('finish', resolve);
-          writer.on('error', reject);
-        });
+        await streamToFile(imgUrl, filePath, {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
+        }, 15000);
         localPaths.push(filePath);
       }
       return {
@@ -110,6 +90,16 @@ export async function downloadReddit(url: string, outputDir: string = 'downloads
     }
   } catch (e: any) {
     console.warn('[downloadReddit] vxreddit photo/gallery check failed:', e?.message || e);
+  }
+
+  // 3. Fallback to yt-dlp for Reddit video
+  try {
+    const dlPath = await downloadVideo({ url: cleanUrl, outputDir });
+    if (dlPath && fs.existsSync(dlPath)) {
+      return { isVideo: true, localPath: dlPath };
+    }
+  } catch (e: any) {
+    console.warn('[downloadReddit] yt-dlp fallback failed:', e?.message || e);
   }
 
   throw new Error('Reddit download failed');

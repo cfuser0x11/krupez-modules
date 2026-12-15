@@ -4,6 +4,7 @@ import axios from 'axios';
 import { load } from 'cheerio';
 import { AppDownloadResult } from './index';
 import { downloadVideo } from '../engine';
+import { streamToFile } from './_utils';
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
@@ -79,10 +80,7 @@ async function downloadViaSSSTik(targetUrl: string, outputDir: string): Promise<
       const downloads = slideUrls.map(async (imgUrl, i) => {
         const imgPath = path.join(outputDir, `tiktok_photo_${Date.now()}_${i + 1}.jpg`);
         try {
-          const r = await axios({ url: imgUrl, method: 'GET', responseType: 'stream', timeout: 10000 });
-          const w = fs.createWriteStream(imgPath);
-          r.data.pipe(w);
-          await new Promise<void>((res, rej) => { w.on('finish', res); w.on('error', rej); });
+          await streamToFile(imgUrl, imgPath, undefined, 10000);
           if (fs.existsSync(imgPath) && fs.statSync(imgPath).size > 1000) return imgPath;
         } catch (e) {}
         return null;
@@ -98,20 +96,7 @@ async function downloadViaSSSTik(targetUrl: string, outputDir: string): Promise<
     if (dlUrl) {
       console.debug('[downloadTikTok] SSSTik returned video CDN URL:', dlUrl);
       const videoPath = path.join(outputDir, `tiktok_video_${Date.now()}.mp4`);
-      const vRes = await axios({
-        url: dlUrl,
-        method: 'GET',
-        responseType: 'stream',
-        headers: { 'User-Agent': USER_AGENT },
-        timeout: 20000
-      });
-
-      const writer = fs.createWriteStream(videoPath);
-      vRes.data.pipe(writer);
-      await new Promise<void>((resolve, reject) => {
-        writer.on('finish', resolve);
-        writer.on('error', reject);
-      });
+      await streamToFile(dlUrl, videoPath, { 'User-Agent': USER_AGENT }, 20000);
 
       if (fs.existsSync(videoPath) && fs.statSync(videoPath).size > 1000) {
         console.debug('[downloadTikTok] SSSTik video download complete in 1.2s!');
@@ -164,10 +149,7 @@ export async function downloadTikTok(
         const downloads = data.images.map(async (imgUrl: string, i: number) => {
           const imgPath = path.join(outputDir, `tiktok_photo_${Date.now()}_${i + 1}.jpg`);
           try {
-            const imgRes = await axios({ url: imgUrl, method: 'GET', responseType: 'stream', timeout: 10000 });
-            const writer = fs.createWriteStream(imgPath);
-            imgRes.data.pipe(writer);
-            await new Promise<void>((res, rej) => { writer.on('finish', res); writer.on('error', rej); });
+            await streamToFile(imgUrl, imgPath, undefined, 10000);
             if (fs.existsSync(imgPath) && fs.statSync(imgPath).size > 1000) return imgPath;
           } catch (e) {}
           return null;
@@ -181,16 +163,7 @@ export async function downloadTikTok(
       const videoPlayUrl = data.play || data.wmplay || data.hdplay;
       if (videoPlayUrl) {
         const videoPath = path.join(outputDir, `tiktok_video_${Date.now()}.mp4`);
-        const vRes = await axios({
-          url: videoPlayUrl,
-          method: 'GET',
-          responseType: 'stream',
-          headers: { 'User-Agent': USER_AGENT },
-          timeout: 15000
-        });
-        const writer = fs.createWriteStream(videoPath);
-        vRes.data.pipe(writer);
-        await new Promise<void>((res, rej) => { writer.on('finish', res); writer.on('error', rej); });
+        await streamToFile(videoPlayUrl, videoPath, { 'User-Agent': USER_AGENT }, 15000);
 
         if (fs.existsSync(videoPath) && fs.statSync(videoPath).size > 1000) {
           console.debug('[downloadTikTok] TikWM MP4 video download complete!');

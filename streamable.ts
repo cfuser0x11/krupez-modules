@@ -2,6 +2,7 @@ import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 import { downloadVideo } from '../engine';
+import { streamToFile } from './_utils';
 
 export interface StreamableResult {
   isVideo: boolean;
@@ -30,13 +31,7 @@ export async function downloadStreamable(url: string, outputDir: string): Promis
       if (directUrl) {
         const fullUrl = directUrl.startsWith('//') ? `https:${directUrl}` : directUrl;
         const filePath = path.join(outputDir, `streamable_${Date.now()}.mp4`);
-        const writer = fs.createWriteStream(filePath);
-        const res = await axios({ url: fullUrl, method: 'GET', responseType: 'stream' });
-        await new Promise<void>((resolve, reject) => {
-          res.data.pipe(writer);
-          writer.on('finish', resolve);
-          writer.on('error', reject);
-        });
+        await streamToFile(fullUrl, filePath, undefined, 20000);
         return { isVideo: true, localPath: filePath, title: apiRes.data?.title };
       }
     }

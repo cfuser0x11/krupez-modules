@@ -2,6 +2,7 @@ import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 import { downloadVideo } from '../engine';
+import { streamToFile } from './_utils';
 
 export async function downloadLoom(url: string, outputDir: string) {
   const cleanUrl = url.trim();
@@ -18,13 +19,7 @@ export async function downloadLoom(url: string, outputDir: string) {
       const vUrl = apiRes.data?.url;
       if (vUrl) {
         const filePath = path.join(outputDir, `loom_${Date.now()}.mp4`);
-        const writer = fs.createWriteStream(filePath);
-        const streamRes = await axios({ url: vUrl, method: 'GET', responseType: 'stream' });
-        await new Promise<void>((resolve, reject) => {
-          streamRes.data.pipe(writer);
-          writer.on('finish', resolve);
-          writer.on('error', reject);
-        });
+        await streamToFile(vUrl, filePath, undefined, 20000);
         return { isVideo: true, localPath: filePath };
       }
     }

@@ -11,12 +11,18 @@ export interface SoundcloudResult {
   isAudio?: boolean;
 }
 
-export async function downloadSoundcloud(url: string, outputDir: string, quality: 'high' | 'medium' | 'low' = 'high'): Promise<SoundcloudResult> {
+export async function downloadSoundcloud(
+  url: string,
+  outputDir: string,
+  options?: { quality?: string; format?: string } | 'high' | 'medium' | 'low'
+): Promise<SoundcloudResult> {
   const cleanUrl = url.trim();
+  const quality = typeof options === 'string' ? options : (options?.quality || 'high');
+  const format = typeof options === 'object' && options?.format ? options.format : 'mp3';
 
   const dp = await downloadMedia({
     url: cleanUrl,
-    format: 'mp3',
+    format,
     outputDir,
     quality
   });
@@ -32,7 +38,7 @@ export async function downloadSoundcloud(url: string, outputDir: string, quality
   }
 
   if (thumbPath && fs.existsSync(thumbPath)) {
-    embedCoverToMp3(dp, thumbPath);
+    await embedCoverToMp3(dp, thumbPath);
   }
 
   const baseName = path.basename(dp, path.extname(dp));

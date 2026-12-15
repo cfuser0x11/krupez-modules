@@ -2,6 +2,7 @@ import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 import { downloadVideo } from '../engine';
+import { streamToFile } from './_utils';
 
 export interface BlueskyResult {
   isVideo: boolean;
@@ -33,13 +34,7 @@ export async function downloadBluesky(url: string, outputDir: string): Promise<B
     if (vMatch && vMatch[1]) {
       const vUrl = vMatch[1].replace(/&amp;/g, '&');
       const filePath = path.join(outputDir, `bluesky_${Date.now()}.mp4`);
-      const writer = fs.createWriteStream(filePath);
-      const streamRes = await axios({ url: vUrl, method: 'GET', responseType: 'stream' });
-      await new Promise<void>((resolve, reject) => {
-        streamRes.data.pipe(writer);
-        writer.on('finish', resolve);
-        writer.on('error', reject);
-      });
+      await streamToFile(vUrl, filePath, undefined, 20000);
       return { isVideo: true, localPath: filePath };
     }
 
@@ -50,13 +45,7 @@ export async function downloadBluesky(url: string, outputDir: string): Promise<B
         const imgUrl = imgMatches[i][1].replace(/&amp;/g, '&');
         if (imgUrl.includes('avatar') || imgUrl.includes('banner')) continue;
         const filePath = path.join(outputDir, `bluesky_${Date.now()}_${i}.jpg`);
-        const writer = fs.createWriteStream(filePath);
-        const streamRes = await axios({ url: imgUrl, method: 'GET', responseType: 'stream' });
-        await new Promise<void>((resolve, reject) => {
-          streamRes.data.pipe(writer);
-          writer.on('finish', resolve);
-          writer.on('error', reject);
-        });
+        await streamToFile(imgUrl, filePath, undefined, 15000);
         if (fs.existsSync(filePath)) imagePaths.push(filePath);
       }
       if (imagePaths.length > 1) return { isVideo: false, imagePaths };

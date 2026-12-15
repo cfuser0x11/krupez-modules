@@ -2,6 +2,7 @@ import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 import { downloadVideo } from '../engine';
+import { streamToFile } from './_utils';
 
 export interface TumblrResult {
   isVideo: boolean;
@@ -32,13 +33,7 @@ export async function downloadTumblr(url: string, outputDir: string): Promise<Tu
     if (vMatch && vMatch[1]) {
       const vUrl = vMatch[1].replace(/&amp;/g, '&');
       const filePath = path.join(outputDir, `tumblr_${Date.now()}.mp4`);
-      const writer = fs.createWriteStream(filePath);
-      const streamRes = await axios({ url: vUrl, method: 'GET', responseType: 'stream' });
-      await new Promise<void>((resolve, reject) => {
-        streamRes.data.pipe(writer);
-        writer.on('finish', resolve);
-        writer.on('error', reject);
-      });
+      await streamToFile(vUrl, filePath, undefined, 20000);
       return { isVideo: true, localPath: filePath };
     }
 
@@ -46,13 +41,7 @@ export async function downloadTumblr(url: string, outputDir: string): Promise<Tu
     if (imgMatch && imgMatch[1]) {
       const imgUrl = imgMatch[1].replace(/&amp;/g, '&');
       const filePath = path.join(outputDir, `tumblr_${Date.now()}.jpg`);
-      const writer = fs.createWriteStream(filePath);
-      const streamRes = await axios({ url: imgUrl, method: 'GET', responseType: 'stream' });
-      await new Promise<void>((resolve, reject) => {
-        streamRes.data.pipe(writer);
-        writer.on('finish', resolve);
-        writer.on('error', reject);
-      });
+      await streamToFile(imgUrl, filePath, undefined, 15000);
       return { isVideo: false, localPath: filePath };
     }
   } catch (e: any) {

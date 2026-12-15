@@ -37,7 +37,8 @@ export function loadApps(): AppModule[] {
         file === 'index.js' ||
         file.endsWith('.d.ts') ||
         file.endsWith('.md') ||
-        file.startsWith('.')
+        file.startsWith('.') ||
+        file.startsWith('_')
       ) {
         continue;
       }

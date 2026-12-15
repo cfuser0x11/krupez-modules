@@ -3,6 +3,7 @@ import { load } from 'cheerio';
 import * as fs from 'fs';
 import * as path from 'path';
 import { downloadVideo } from '../engine';
+import { streamToFile } from './_utils';
 
 export interface OkruResult {
   isVideo: boolean;
@@ -69,22 +70,10 @@ export async function downloadOkru(url: string, outputDir: string): Promise<Okru
 
         if (bestUrl) {
           const filePath = path.join(outputDir, `ok_clip_${Date.now()}.mp4`);
-          const writer = fs.createWriteStream(filePath);
-          const streamRes = await axios({
-            url: bestUrl,
-            method: 'GET',
-            responseType: 'stream',
-            headers: {
-              'user-agent': chromeAgent,
-              'referer': 'https://ok.ru/'
-            }
-          });
-
-          await new Promise<void>((resolve, reject) => {
-            streamRes.data.pipe(writer);
-            writer.on('finish', resolve);
-            writer.on('error', reject);
-          });
+          await streamToFile(bestUrl, filePath, {
+            'user-agent': chromeAgent,
+            'referer': 'https://ok.ru/'
+          }, 30000);
 
           if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1000) {
             return { isVideo: true, localPath: filePath, title };

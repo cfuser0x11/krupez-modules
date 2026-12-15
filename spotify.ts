@@ -2,9 +2,13 @@ import axios from 'axios';
 import { load } from 'cheerio';
 import * as fs from 'fs';
 import * as path from 'path';
-import { execFileSync } from 'child_process';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
 import { AppDownloadResult } from './index';
 import { downloadMedia, resizeThumbnailTo320, embedCoverToMp3, FFMPEG_PATH } from '../engine';
+import { streamToFile } from './_utils';
+
+const execFileAsync = promisify(execFile);
 
 export interface SpotifyTrackResult {
   title: string;
@@ -234,7 +238,9 @@ const SpotifyServers = {
         timeout: 7000
       });
       let downloadMediaUrl;
-      while (!downloadMediaUrl) {
+      let attempts = 0;
+      while (!downloadMediaUrl && attempts < 30) {
+        attempts++;
         if (taskData.error) {
           downloadMediaUrl = taskData.data || taskData.error.message;
         } else if (taskData.url || taskData.result?.download_url) {
@@ -304,39 +310,26 @@ export async function downloadSpotify(
   if (trackMeta && trackMeta.mediaUrl) {
     const rawPath = path.join(outputDir, `.raw_spotify_${Date.now()}`);
     try {
-      const writer = fs.createWriteStream(rawPath);
-      const res = await axios({
-        url: trackMeta.mediaUrl,
-        method: 'GET',
-        responseType: 'stream',
-        headers: { 'User-Agent': userAgent },
-        timeout: 60000
-      });
-
-      await new Promise<void>((resolve, reject) => {
-        res.data.pipe(writer);
-        writer.on('finish', resolve);
-        writer.on('error', reject);
-      });
+      await streamToFile(trackMeta.mediaUrl, rawPath, { 'User-Agent': userAgent }, 60000);
 
       if (fs.existsSync(rawPath) && fs.statSync(rawPath).size > 1000) {
         // Convert raw audio stream (which might be MP4/AAC container) to proper MP3 format for Telegram
         try {
-          execFileSync(FFMPEG_PATH, [
+          await execFileAsync(FFMPEG_PATH, [
             '-y',
             '-i', rawPath,
             '-vn',
             '-c:a', 'libmp3lame',
             '-q:a', '2',
             filePath
-          ], { stdio: ['ignore', 'ignore', 'ignore'] });
+          ]);
 
           if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1000) {
             downloadedSuccessfully = true;
           }
         } catch (convErr) {
           console.warn('[downloadSpotify] ffmpeg mp3 conversion failed, fallback to raw copy:', convErr);
-          fs.copyFileSync(rawPath, filePath);
+          await fs.promises.copyFile(rawPath, filePath);
           if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1000) {
             downloadedSuccessfully = true;
           }
@@ -379,13 +372,7 @@ export async function downloadSpotify(
   if (trackMeta?.thumbnail) {
     try {
       const rawThumb = path.join(outputDir, `.thumb_spotify_${Date.now()}.jpg`);
-      const thumbWriter = fs.createWriteStream(rawThumb);
-      const thumbRes = await axios({ url: trackMeta.thumbnail, method: 'GET', responseType: 'stream', timeout: 10000 });
-      await new Promise<void>((resolve, reject) => {
-        thumbRes.data.pipe(thumbWriter);
-        thumbWriter.on('finish', resolve);
-        thumbWriter.on('error', reject);
-      });
+      await streamToFile(trackMeta.thumbnail, rawThumb, undefined, 10000);
       thumbPath = resizeThumbnailTo320(rawThumb);
       if (rawThumb !== thumbPath && fs.existsSync(rawThumb)) {
         try { fs.unlinkSync(rawThumb); } catch {}
@@ -394,7 +381,7 @@ export async function downloadSpotify(
   }
 
   if (thumbPath && fs.existsSync(thumbPath)) {
-    embedCoverToMp3(filePath, thumbPath, trackMeta?.title || safeTitle, artistsStr);
+    await embedCoverToMp3(filePath, thumbPath, trackMeta?.title || safeTitle, artistsStr);
   }
 
   return {

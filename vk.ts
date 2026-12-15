@@ -1,8 +1,10 @@
 import axios from 'axios';
 import { load } from 'cheerio';
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { downloadVideo } from '../engine';
+import { streamToFile } from './_utils';
 
 export interface VkResult {
   isVideo: boolean;
@@ -15,7 +17,7 @@ const vkAgent = 'com.vk.vkvideo.prod/1955 (iPhone, iOS 16.7.15, iPhone10,4, Scal
 
 async function getAnonymToken(): Promise<string | null> {
   try {
-    const deviceId = require('crypto').randomUUID().toUpperCase();
+    const deviceId = crypto.randomUUID().toUpperCase();
     const tokenRes = await axios.get('https://api.vk.ru/method/auth.getAnonymToken', {
       params: {
         client_id: process.env.VK_CLIENT_ID || '51552953',
@@ -33,6 +35,7 @@ async function getAnonymToken(): Promise<string | null> {
 }
 
 export async function downloadVk(url: string, outputDir: string): Promise<VkResult> {
+  if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true });
   const cleanUrl = url.trim();
   const isAudioLink = cleanUrl.includes('/audio') || cleanUrl.includes('audio-');
   const photoMatch = cleanUrl.match(/photo(-?\d+_\d+)/);
@@ -180,13 +183,7 @@ export async function downloadVk(url: string, outputDir: string): Promise<VkResu
           const directUrl = files.mp4_1080 || files.mp4_720 || files.mp4_480 || files.mp4_360 || files.mp4_240;
           if (directUrl) {
             const filePath = path.join(outputDir, `vk_${Date.now()}.mp4`);
-            const writer = fs.createWriteStream(filePath);
-            const streamRes = await axios({ url: directUrl, method: 'GET', responseType: 'stream', headers: { 'user-agent': vkAgent } });
-            await new Promise<void>((resolve, reject) => {
-              streamRes.data.pipe(writer);
-              writer.on('finish', resolve);
-              writer.on('error', reject);
-            });
+            await streamToFile(directUrl, filePath, { 'user-agent': vkAgent }, 30000);
             return { isVideo: true, localPath: filePath, title: videoItem.title };
           }
         }
